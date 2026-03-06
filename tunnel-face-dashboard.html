@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tunnel Face Geological Analysis Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0d1117;
+      color: #e6edf3;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 13px;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: linear-gradient(90deg, #161b22 0%, #1c2128 100%);
+      border-bottom: 1px solid #30363d;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .header-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, #1f6feb, #388bfd);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .header-title { font-size: 18px; font-weight: 600; color: #f0f6fc; }
+    .header-sub { font-size: 12px; color: #8b949e; margin-top: 2px; }
+    .header-badge {
+      margin-left: auto;
+      background: #21262d;
+      border: 1px solid #30363d;
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 11px;
+      color: #58a6ff;
+    }
+
+    /* ── Tabs ── */
+    .tabs {
+      background: #161b22;
+      border-bottom: 1px solid #30363d;
+      display: flex;
+      padding: 0 24px;
+    }
+    .tab {
+      padding: 10px 18px;
+      font-size: 13px;
+      color: #8b949e;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+    .tab:hover { color: #e6edf3; }
+    .tab.active { color: #58a6ff; border-bottom-color: #1f6feb; font-weight: 500; }
+
+    /* ── Main layout ── */
+    .main {
+      display: grid;
+      grid-template-columns: 1fr 1fr 320px;
+      gap: 16px;
+      padding: 16px 24px;
+    }
+
+    /* ── Panel card ── */
+    .panel {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .panel-header {
+      background: #21262d;
+      border-bottom: 1px solid #30363d;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .panel-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+    }
+    .panel-title { font-size: 12px; font-weight: 600; color: #c9d1d9; letter-spacing: 0.3px; }
+    .panel-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      gap: 10px;
+    }
+
+    /* ── Image panels ── */
+    .img-wrapper {
+      width: 100%;
+      position: relative;
+      border-radius: 4px;
+      overflow: hidden;
+      background: #000;
+      /* maintain 4:3 aspect ratio of the photo (2500×1875) */
+      aspect-ratio: 4 / 3;
+    }
+    .img-wrapper img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    /* Canvas overlay sits exactly on top of the image */
+    .img-wrapper canvas {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .caption {
+      font-size: 11px;
+      color: #8b949e;
+      text-align: center;
+      padding: 4px 8px;
+      background: #0d1117;
+      border-radius: 4px;
+      width: 100%;
+    }
+
+    /* ── Right column (tables) ── */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* ── Table panel ── */
+    .table-panel {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .table-panel-header {
+      background: #21262d;
+      border-bottom: 1px solid #30363d;
+      padding: 10px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #c9d1d9;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    th {
+      background: #1c2128;
+      color: #8b949e;
+      font-weight: 600;
+      text-align: left;
+      padding: 7px 12px;
+      border-bottom: 1px solid #30363d;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    td {
+      padding: 7px 12px;
+      border-bottom: 1px solid #21262d;
+      color: #c9d1d9;
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #1c2128; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 10px;
+      font-weight: 600;
+    }
+    .badge-yellow { background: rgba(210,153,34,0.2); color: #e3b341; border: 1px solid rgba(210,153,34,0.4); }
+    .badge-orange { background: rgba(219,109,40,0.2); color: #f0883e; border: 1px solid rgba(219,109,40,0.4); }
+    .badge-red    { background: rgba(218,54,51,0.2);  color: #f85149; border: 1px solid rgba(218,54,51,0.4); }
+    .badge-blue   { background: rgba(31,111,235,0.2); color: #58a6ff; border: 1px solid rgba(31,111,235,0.4); }
+    .badge-green  { background: rgba(46,160,67,0.2);  color: #3fb950; border: 1px solid rgba(46,160,67,0.4); }
+
+    /* ── Status bar ── */
+    .status-bar {
+      background: #161b22;
+      border-top: 1px solid #30363d;
+      padding: 6px 24px;
+      display: flex;
+      gap: 24px;
+      font-size: 11px;
+      color: #8b949e;
+    }
+    .status-item span { color: #58a6ff; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════ HEADER ═══════════ -->
+<div class="header">
+  <div class="header-icon">⛏</div>
+  <div>
+    <div class="header-title">Tunnel Face Geological Analysis Dashboard</div>
+    <div class="header-sub">Real-time structural surface identification &amp; rock mass classification</div>
+  </div>
+  <div class="header-badge">● LIVE ANALYSIS</div>
+</div>
+
+<!-- ═══════════ TABS ═══════════ -->
+<div class="tabs">
+  <div class="tab active">Structural Analysis</div>
+  <div class="tab">Rock Mass Classification</div>
+  <div class="tab">Joint Orientation</div>
+  <div class="tab">3D Visualization</div>
+  <div class="tab">Export Report</div>
+</div>
+
+<!-- ═══════════ MAIN CONTENT ═══════════ -->
+<div class="main">
+
+  <!-- ── LEFT PANEL: Original photo ── -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-dot" style="background:#3fb950;"></div>
+      <span class="panel-title">Tunnel Face HD Composite Image</span>
+    </div>
+    <div class="panel-body">
+      <div class="img-wrapper">
+        <img src="1000012A.jpg" alt="Tunnel Face HD Composite Image" />
+      </div>
+      <div class="caption">Tunnel Face HD Composite Image</div>
+    </div>
+  </div>
+
+  <!-- ── CENTER PANEL: Analysis overlay ── -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-dot" style="background:#e3b341;"></div>
+      <span class="panel-title">Structural Surface Identification Analysis Result</span>
+    </div>
+    <div class="panel-body">
+      <div class="img-wrapper" id="analysisWrapper">
+        <!-- Real photo as background -->
+        <img src="1000012A.jpg" alt="Tunnel Face Analysis Background" id="analysisImg" />
+        <!-- Canvas overlay for joint set lines -->
+        <canvas id="jointCanvas"></canvas>
+      </div>
+      <div class="caption">Structural Surface Identification Analysis Result</div>
+    </div>
+  </div>
+
+  <!-- ── RIGHT COLUMN: Tables ── -->
+  <div class="right-col">
+
+    <!-- Geological Parameters -->
+    <div class="table-panel">
+      <div class="table-panel-header">
+        <span style="color:#58a6ff;">▦</span>
+        Geological Parameters
+      </div>
+      <table>
+        <thead>
+          <tr><th>Parameter</th><th>Value</th><th>Grade</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Rock Type</td>
+            <td>Limestone</td>
+            <td><span class="badge badge-blue">Sedimentary</span></td>
+          </tr>
+          <tr>
+            <td>RQD (%)</td>
+            <td>62.4</td>
+            <td><span class="badge badge-orange">Fair</span></td>
+          </tr>
+          <tr>
+            <td>Joint Spacing (mm)</td>
+            <td>185</td>
+            <td><span class="badge badge-orange">Moderate</span></td>
+          </tr>
+          <tr>
+            <td>Joint Condition</td>
+            <td>Slightly Rough</td>
+            <td><span class="badge badge-green">Good</span></td>
+          </tr>
+          <tr>
+            <td>Groundwater</td>
+            <td>Damp</td>
+            <td><span class="badge badge-blue">Dry-Damp</span></td>
+          </tr>
+          <tr>
+            <td>UCS (MPa)</td>
+            <td>48.7</td>
+            <td><span class="badge badge-orange">Moderate</span></td>
+          </tr>
+          <tr>
+            <td>RMR Score</td>
+            <td>53</td>
+            <td><span class="badge badge-orange">Class III</span></td>
+          </tr>
+          <tr>
+            <td>Q-Index</td>
+            <td>1.82</td>
+            <td><span class="badge badge-red">Poor</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Joint Set Data -->
+    <div class="table-panel">
+      <div class="table-panel-header">
+        <span style="color:#e3b341;">⟋</span>
+        Joint Set Data
+      </div>
+      <table>
+        <thead>
+          <tr><th>Set</th><th>Count</th><th>Dip (°)</th><th>Dir (°)</th><th>Spacing</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="badge badge-yellow">Set 1</span></td>
+            <td>14</td>
+            <td>18°</td>
+            <td>285°</td>
+            <td>210 mm</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-orange">Set 2</span></td>
+            <td>11</td>
+            <td>72°</td>
+            <td>043°</td>
+            <td>175 mm</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-red">Set 3</span></td>
+            <td>8</td>
+            <td>55°</td>
+            <td>162°</td>
+            <td>230 mm</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div><!-- /right-col -->
+</div><!-- /main -->
+
+<!-- ═══════════ STATUS BAR ═══════════ -->
+<div class="status-bar">
+  <div class="status-item">Face ID: <span>TF-2024-0318</span></div>
+  <div class="status-item">Chainage: <span>DK128+450</span></div>
+  <div class="status-item">Joints Detected: <span>33</span></div>
+  <div class="status-item">Sets Identified: <span>3</span></div>
+  <div class="status-item">Confidence: <span>94.2%</span></div>
+  <div class="status-item">Processing: <span>2.14 s</span></div>
+</div>
+
+<!-- ═══════════ CANVAS OVERLAY SCRIPT ═══════════ -->
+<script>
+(function () {
+  "use strict";
+
+  /* Joint trace line definitions.
+     Coordinates are expressed as fractions [0,1] of the canvas width/height.
+     Each entry: { set, color, lines: [[x0,y0, x1,y1], ...] }
+  */
+  var jointSets = [
+    {
+      set: 1,
+      color: "#FFD700",   /* yellow */
+      lineWidth: 2.2,
+      lines: [
+        [0.08, 0.22, 0.48, 0.18],
+        [0.10, 0.31, 0.55, 0.27],
+        [0.12, 0.41, 0.62, 0.36],
+        [0.06, 0.52, 0.58, 0.47],
+        [0.09, 0.63, 0.65, 0.58],
+        [0.07, 0.74, 0.70, 0.69],
+        [0.30, 0.82, 0.88, 0.78],
+        [0.15, 0.88, 0.92, 0.85],
+        [0.50, 0.14, 0.95, 0.11],
+        [0.52, 0.24, 0.94, 0.20],
+        [0.54, 0.34, 0.93, 0.30],
+        [0.56, 0.44, 0.92, 0.40],
+        [0.58, 0.54, 0.91, 0.50],
+        [0.60, 0.64, 0.90, 0.60]
+      ]
+    },
+    {
+      set: 2,
+      color: "#FF8C00",   /* orange */
+      lineWidth: 2.2,
+      lines: [
+        [0.08, 0.10, 0.22, 0.92],
+        [0.18, 0.08, 0.34, 0.94],
+        [0.30, 0.06, 0.46, 0.96],
+        [0.42, 0.05, 0.58, 0.95],
+        [0.54, 0.06, 0.70, 0.94],
+        [0.66, 0.08, 0.82, 0.92],
+        [0.76, 0.10, 0.90, 0.90],
+        [0.86, 0.12, 0.97, 0.88],
+        [0.14, 0.12, 0.26, 0.88],
+        [0.25, 0.07, 0.40, 0.93],
+        [0.72, 0.06, 0.88, 0.94]
+      ]
+    },
+    {
+      set: 3,
+      color: "#FF3030",   /* red */
+      lineWidth: 2.2,
+      lines: [
+        [0.92, 0.10, 0.08, 0.78],
+        [0.95, 0.24, 0.14, 0.92],
+        [0.88, 0.05, 0.10, 0.62],
+        [0.94, 0.38, 0.22, 0.96],
+        [0.85, 0.18, 0.28, 0.90],
+        [0.80, 0.08, 0.04, 0.55],
+        [0.96, 0.52, 0.35, 0.98],
+        [0.78, 0.22, 0.12, 0.76]
+      ]
+    }
+  ];
+
+  function drawJoints(canvas) {
+    var w = canvas.offsetWidth;
+    var h = canvas.offsetHeight;
+    if (w === 0 || h === 0) return;
+
+    canvas.width  = w;
+    canvas.height = h;
+
+    var ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, w, h);
+
+    jointSets.forEach(function (js) {
+      ctx.strokeStyle = js.color;
+      ctx.lineWidth   = js.lineWidth;
+      ctx.lineCap     = "round";
+
+      /* Subtle glow for visibility over the photo */
+      ctx.shadowColor = js.color;
+      ctx.shadowBlur  = 4;
+
+      js.lines.forEach(function (seg) {
+        ctx.beginPath();
+        ctx.moveTo(seg[0] * w, seg[1] * h);
+        ctx.lineTo(seg[2] * w, seg[3] * h);
+        ctx.stroke();
+      });
+    });
+
+    ctx.shadowBlur = 0;
+  }
+
+  var canvas  = document.getElementById("jointCanvas");
+  var wrapper = document.getElementById("analysisWrapper");
+  var img     = document.getElementById("analysisImg");
+
+  function render() {
+    drawJoints(canvas);
+  }
+
+  /* Draw once the photo has loaded (ensures wrapper has its final size) */
+  if (img.complete) {
+    render();
+  } else {
+    img.addEventListener("load", render);
+  }
+
+  /* Redraw when window is resized */
+  var resizeTimer;
+  window.addEventListener("resize", function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(render, 100);
+  });
+}());
+</script>
+</body>
+</html>
