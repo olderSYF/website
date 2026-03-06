@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tunnel Face Geological Analysis Dashboard</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0a1628;
+    color: #c8e4f8;
+    font-family: 'Segoe UI', 'Arial', sans-serif;
+    font-size: 13px;
+    min-width: 1400px;
+  }
+
+  /* ─── Header Bar ─── */
+  .header {
+    background: linear-gradient(180deg, #0d1f40 0%, #0a1628 100%);
+    border-bottom: 2px solid #1e5080;
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex-wrap: nowrap;
+  }
+
+  .header-title {
+    color: #4dc8f0;
+    font-size: 16px;
+    font-weight: bold;
+    white-space: nowrap;
+    margin-right: 18px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .header-title .chevrons {
+    animation: chevron-anim 1.4s infinite;
+    color: #4dc8f0;
+    font-size: 18px;
+    letter-spacing: -3px;
+  }
+
+  @keyframes chevron-anim {
+    0%,100% { opacity: 1; }
+    50%      { opacity: 0.3; }
+  }
+
+  .header-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    flex: 1;
+  }
+
+  .header-field {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .header-field .label {
+    color: #7baed4;
+    font-size: 12px;
+  }
+
+  .header-field .value {
+    color: #e0f4ff;
+    font-size: 12px;
+    font-weight: 600;
+    background: rgba(77,200,240,0.08);
+    border: 1px solid #1e4a70;
+    border-radius: 3px;
+    padding: 1px 6px;
+    min-width: 60px;
+  }
+
+  /* ─── Tab Navigation ─── */
+  .tabs {
+    display: flex;
+    background: #081322;
+    border-bottom: 2px solid #1e5080;
+    padding: 0 16px;
+    gap: 4px;
+  }
+
+  .tab {
+    padding: 9px 22px;
+    cursor: pointer;
+    color: #7baed4;
+    font-size: 13px;
+    border-bottom: 3px solid transparent;
+    transition: color 0.2s, border-color 0.2s;
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  .tab:hover { color: #c8e4f8; }
+
+  .tab.active {
+    color: #4dc8f0;
+    border-bottom: 3px solid #4dc8f0;
+    font-weight: 600;
+  }
+
+  /* ─── Main Content ─── */
+  .main-content {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.15fr;
+    gap: 10px;
+    padding: 10px 14px 6px;
+  }
+
+  .panel {
+    background: #0d1f3a;
+    border: 1px solid #1a3a5c;
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 8px 6px;
+    position: relative;
+  }
+
+  .panel::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 4px;
+    box-shadow: inset 0 0 20px rgba(30,80,128,0.3), 0 0 8px rgba(77,200,240,0.08);
+    pointer-events: none;
+  }
+
+  .panel-caption {
+    color: #4dc8f0;
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 6px;
+    text-align: center;
+    letter-spacing: 0.03em;
+  }
+
+  canvas { display: block; }
+
+  /* ─── Geological Parameters Table ─── */
+  .geo-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+  }
+
+  .geo-table th {
+    background: #0f2a4a;
+    color: #4dc8f0;
+    padding: 5px 6px;
+    border: 1px solid #1e4a70;
+    text-align: center;
+    font-size: 11px;
+  }
+
+  .geo-table td {
+    border: 1px solid #1a3558;
+    padding: 4px 6px;
+    vertical-align: top;
+  }
+
+  .geo-table td.key {
+    color: #8fc8e8;
+    background: #0e223c;
+    white-space: nowrap;
+    width: 22%;
+  }
+
+  .geo-table td.val {
+    color: #e0f4ff;
+    background: #0b1a30;
+    width: 28%;
+    min-width: 60px;
+  }
+
+  .geo-table td.val[contenteditable="true"] {
+    outline: none;
+    cursor: text;
+  }
+
+  .geo-table td.val[contenteditable="true"]:focus {
+    background: #0d2a4a;
+    border-color: #4dc8f0;
+    box-shadow: 0 0 4px rgba(77,200,240,0.35);
+  }
+
+  .geo-table tr.highlight-row td {
+    background: #0f2f50;
+  }
+
+  .geo-table td.grade-val {
+    color: #ff4d4d;
+    font-size: 22px;
+    font-weight: bold;
+    text-align: center;
+    vertical-align: middle;
+    letter-spacing: 2px;
+  }
+
+  /* ─── Bottom Joint Table ─── */
+  .bottom-section {
+    padding: 4px 14px 14px;
+  }
+
+  .joint-table-wrap {
+    background: #0d1f3a;
+    border: 1px solid #1a3a5c;
+    border-radius: 4px;
+    padding: 8px;
+  }
+
+  .joint-table-title {
+    color: #4dc8f0;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    padding-left: 4px;
+  }
+
+  .joint-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  .joint-table th {
+    background: #0f2a4a;
+    color: #4dc8f0;
+    padding: 5px 10px;
+    border: 1px solid #1e4a70;
+    text-align: center;
+  }
+
+  .joint-table td {
+    border: 1px solid #1a3558;
+    padding: 5px 10px;
+    text-align: center;
+    background: #0b1a30;
+    color: #e0f4ff;
+  }
+
+  .joint-table td[contenteditable="true"]:focus {
+    outline: none;
+    background: #0d2a4a;
+    border-color: #4dc8f0;
+    box-shadow: 0 0 4px rgba(77,200,240,0.35);
+  }
+
+  .joint-table tr:nth-child(even) td { background: #0d2240; }
+
+  .set-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+
+  .set1 { background: #f5d400; }
+  .set2 { background: #ff8c00; }
+  .set3 { background: #e02020; }
+
+  /* ─── Glow border utility ─── */
+  .glow-border {
+    box-shadow: 0 0 10px rgba(77,200,240,0.25), 0 0 2px rgba(77,200,240,0.5);
+  }
+
+  [contenteditable="true"] { cursor: text; }
+  [contenteditable="true"]:focus { outline: 1px dashed #4dc8f0; outline-offset: 1px; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ HEADER ═══════════════ -->
+<div class="header">
+  <div class="header-title">
+    <span class="chevrons">›› </span>
+    Process Coordination
+  </div>
+  <div class="header-fields">
+    <div class="header-field">
+      <span class="label">Process Name:</span>
+      <span class="value" contenteditable="true">Excavation Drilling</span>
+    </div>
+    <div class="header-field">
+      <span class="label">Start Time:</span>
+      <span class="value" contenteditable="true">2025/7/29 8:00</span>
+    </div>
+    <div class="header-field">
+      <span class="label">End Time:</span>
+      <span class="value" contenteditable="true">2025/7/29 9:30</span>
+    </div>
+    <div class="header-field">
+      <span class="label">Total Duration:</span>
+      <span class="value" contenteditable="true">220 min</span>
+    </div>
+    <div class="header-field">
+      <span class="label">Work Team:</span>
+      <span class="value" contenteditable="true">Excavation Team</span>
+    </div>
+    <div class="header-field">
+      <span class="label">Team Leader:</span>
+      <span class="value" contenteditable="true">Liu Baihong</span>
+    </div>
+    <div class="header-field">
+      <span class="label">Construction Machinery:</span>
+      <span class="value" contenteditable="true">Three-arm Drilling Jumbo</span>
+    </div>
+    <div class="header-field">
+      <span class="label">Next Process:</span>
+      <span class="value" contenteditable="true">Charge Blasting</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ TABS ═══════════════ -->
+<div class="tabs">
+  <div class="tab" onclick="setTab(this)">Drilling Progress Chart</div>
+  <div class="tab active" onclick="setTab(this)">Face Sketch</div>
+  <div class="tab" onclick="setTab(this)">Drilling Parameter Monitoring</div>
+  <div class="tab" onclick="setTab(this)">Drilling Record Sheet</div>
+</div>
+
+<!-- ═══════════════ MAIN CONTENT ═══════════════ -->
+<div class="main-content">
+
+  <!-- Left Panel: HD Composite Image -->
+  <div class="panel glow-border">
+    <canvas id="canvasRaw" width="410" height="340"></canvas>
+    <div class="panel-caption">Tunnel Face HD Composite Image</div>
+  </div>
+
+  <!-- Center Panel: Structural Surface Identification -->
+  <div class="panel glow-border">
+    <canvas id="canvasJoints" width="410" height="340"></canvas>
+    <div class="panel-caption">Structural Surface Identification Analysis Result</div>
+  </div>
+
+  <!-- Right Panel: Geological Parameters -->
+  <div class="panel glow-border" style="align-items:stretch; padding:8px;">
+    <table class="geo-table">
+      <thead>
+        <tr>
+          <th>Parameter</th><th>Value</th><th>Parameter</th><th>Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="key">Rock Type</td>
+          <td class="val" contenteditable="true">Metamorphic Quartz Sandstone</td>
+          <td class="key">Color</td>
+          <td class="val" contenteditable="true">Gray-white</td>
+        </tr>
+        <tr>
+          <td class="key">Weathering Degree</td>
+          <td class="val" contenteditable="true">Slightly Weathered</td>
+          <td class="key">Rock Strength Rc</td>
+          <td class="val" contenteditable="true">35</td>
+        </tr>
+        <tr>
+          <td class="key">Hardness</td>
+          <td class="val" contenteditable="true">Hard Rock</td>
+          <td class="key">Rock Mass Integrity</td>
+          <td class="val" contenteditable="true">Slightly Fractured</td>
+        </tr>
+        <tr>
+          <td class="key">Rock Mass Structure Type</td>
+          <td class="val" contenteditable="true">Sub-block Structure</td>
+          <td class="key">Structural Surface Development</td>
+          <td class="val" contenteditable="true">Slightly Developed</td>
+        </tr>
+        <tr>
+          <td class="key">Main Structural Surface Sets</td>
+          <td class="val" contenteditable="true">3</td>
+          <td class="key">Structural Surface Bonding</td>
+          <td class="val" contenteditable="true">Generally Bonded</td>
+        </tr>
+        <tr>
+          <td class="key">Structural Surface Roughness</td>
+          <td class="val" contenteditable="true">Stepped</td>
+          <td class="key">Structural Surface Aperture</td>
+          <td class="val" contenteditable="true">Closed</td>
+        </tr>
+        <tr>
+          <td class="key">Structural Surface Infilling</td>
+          <td class="val" contenteditable="true">No Infilling</td>
+          <td class="key">Unit Volume Joint Count Jv</td>
+          <td class="val" contenteditable="true">10~20</td>
+        </tr>
+        <tr>
+          <td class="key">Rock Mass Integrity Index Kv</td>
+          <td class="val" contenteditable="true">0.55~0.35</td>
+          <td class="key">Groundwater</td>
+          <td class="val" contenteditable="true">No Water</td>
+        </tr>
+        <tr>
+          <td class="key">In-situ Stress</td>
+          <td class="val" contenteditable="true">General Geo-stress</td>
+          <td class="key">Surrounding Rock Grade Correction</td>
+          <td class="val" contenteditable="true">None</td>
+        </tr>
+        <tr class="highlight-row">
+          <td class="key">Surrounding Rock Grade Recommendation</td>
+          <td class="val" contenteditable="true"></td>
+          <td class="grade-val" colspan="2" contenteditable="true">V</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════════ BOTTOM JOINT TABLE ═══════════════ -->
+<div class="bottom-section">
+  <div class="joint-table-wrap glow-border">
+    <div class="joint-table-title">Joint Set Statistics</div>
+    <table class="joint-table">
+      <thead>
+        <tr>
+          <th>Set No.</th>
+          <th>Dip Direction / Dip Angle</th>
+          <th>Spacing (m)</th>
+          <th>Count</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="set-dot set1"></span>Set 1</td>
+          <td contenteditable="true">1∠42°</td>
+          <td contenteditable="true">0.24</td>
+          <td contenteditable="true">12</td>
+        </tr>
+        <tr>
+          <td><span class="set-dot set2"></span>Set 2</td>
+          <td contenteditable="true">1∠42°</td>
+          <td contenteditable="true">0.29</td>
+          <td contenteditable="true">15</td>
+        </tr>
+        <tr>
+          <td><span class="set-dot set3"></span>Set 3</td>
+          <td contenteditable="true">1∠42°</td>
+          <td contenteditable="true">0.16</td>
+          <td contenteditable="true">4</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+// ─── Tab switching ───────────────────────────────────────────────────────────
+function setTab(el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ─── Canvas helpers ──────────────────────────────────────────────────────────
+
+/**
+ * Build a horseshoe/arch tunnel face path on a canvas context.
+ * cx, cy = centre of the arch base
+ * w  = full width
+ * rArch = arch radius (typically w/2)
+ * h  = straight wall height below the arch
+ */
+function buildTunnelPath(ctx, cx, cy, w, rArch, h) {
+  ctx.beginPath();
+  // bottom-left corner
+  ctx.moveTo(cx - w / 2, cy);
+  // left vertical wall
+  ctx.lineTo(cx - w / 2, cy - h);
+  // arch (semi-circle on top)
+  ctx.arc(cx, cy - h, rArch, Math.PI, 0, false);
+  // right vertical wall
+  ctx.lineTo(cx + w / 2, cy);
+  ctx.closePath();
+}
+
+/**
+ * Draw realistic rock texture using many short, random strokes and noise.
+ */
+function drawRockTexture(ctx, cx, cy, w, rArch, h) {
+  const seed = { v: 42 };
+  function rand() {
+    seed.v = (seed.v * 1664525 + 1013904223) & 0xffffffff;
+    return (seed.v >>> 0) / 4294967296;
+  }
+
+  // Base fill – dark stone gradient
+  const grad = ctx.createRadialGradient(cx, cy - h * 0.4, 10, cx, cy - h * 0.4, w * 0.7);
+  grad.addColorStop(0, '#4a4e52');
+  grad.addColorStop(0.4, '#353840');
+  grad.addColorStop(0.75, '#252830');
+  grad.addColorStop(1, '#1a1d22');
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Save & clip to tunnel shape for all texture drawing
+  ctx.save();
+  buildTunnelPath(ctx, cx, cy, w, rArch, h);
+  ctx.clip();
+
+  // Layer 1: mottled rock patches
+  for (let i = 0; i < 180; i++) {
+    const px = cx - w * 0.5 + rand() * w;
+    const py = cy - rand() * (h + rArch * 1.8);
+    const r = 4 + rand() * 18;
+    const g = ctx.createRadialGradient(px, py, 0, px, py, r);
+    const light = Math.floor(50 + rand() * 55);
+    const alpha = 0.04 + rand() * 0.12;
+    g.addColorStop(0, `rgba(${light + 20},${light + 18},${light + 15},${alpha})`);
+    g.addColorStop(1, `rgba(${light},${light - 2},${light - 5},0)`);
+    ctx.beginPath();
+    ctx.ellipse(px, py, r, r * (0.4 + rand() * 0.6), rand() * Math.PI, 0, Math.PI * 2);
+    ctx.fillStyle = g;
+    ctx.fill();
+  }
+
+  // Layer 2: fracture lines
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 90; i++) {
+    const x0 = cx - w * 0.5 + rand() * w;
+    const y0 = cy - rand() * (h + rArch * 1.85);
+    const len = 10 + rand() * 55;
+    const angle = rand() * Math.PI;
+    const x1 = x0 + Math.cos(angle) * len;
+    const y1 = y0 + Math.sin(angle) * len;
+    const alpha = 0.06 + rand() * 0.18;
+    ctx.strokeStyle = rand() > 0.5
+      ? `rgba(20,22,25,${alpha})`
+      : `rgba(90,95,100,${alpha})`;
+    ctx.lineWidth = 0.5 + rand() * 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+  }
+
+  // Layer 3: subtle staining streaks (water/mineral)
+  for (let i = 0; i < 30; i++) {
+    const x0 = cx - w * 0.4 + rand() * w * 0.8;
+    const y0 = cy - h - rArch * 0.5 + rand() * (h + rArch * 0.5);
+    const len = 20 + rand() * 80;
+    const x1 = x0 + (rand() - 0.5) * 20;
+    const y1 = y0 + len;
+    const alpha = 0.03 + rand() * 0.07;
+    const g2 = ctx.createLinearGradient(x0, y0, x1, y1);
+    g2.addColorStop(0, `rgba(180,190,200,0)`);
+    g2.addColorStop(0.4, `rgba(180,190,200,${alpha})`);
+    g2.addColorStop(1, `rgba(180,190,200,0)`);
+    ctx.strokeStyle = g2;
+    ctx.lineWidth = 1 + rand() * 3;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo(x0 + (rand() - 0.5) * 10, y0 + len * 0.5, x1, y1);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Draw the outer tunnel border (shoulder cut area) and frame decorations.
+ */
+function drawTunnelFrame(ctx, cx, cy, w, rArch, h, W, H) {
+  // Outer rock / shoulder zone fill
+  const outerGrad = ctx.createLinearGradient(0, 0, 0, H);
+  outerGrad.addColorStop(0, '#151920');
+  outerGrad.addColorStop(1, '#0e1218');
+  ctx.fillStyle = outerGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Draw rock surface first
+  buildTunnelPath(ctx, cx, cy, w, rArch, h);
+  drawRockTexture(ctx, cx, cy, w, rArch, h);
+
+  // Tunnel opening border glow
+  buildTunnelPath(ctx, cx, cy, w, rArch, h);
+  ctx.strokeStyle = '#4a5060';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Inner glow along arch
+  ctx.save();
+  buildTunnelPath(ctx, cx, cy, w, rArch, h);
+  ctx.clip();
+  const edgeGrad = ctx.createRadialGradient(cx, cy - h, rArch * 0.9, cx, cy - h, rArch * 1.05);
+  edgeGrad.addColorStop(0, 'rgba(0,0,0,0)');
+  edgeGrad.addColorStop(1, 'rgba(0,0,0,0.55)');
+  ctx.fillStyle = edgeGrad;
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+
+  // Scale bar (bottom-left)
+  const barX = 14, barY = H - 16, barW = 60;
+  ctx.strokeStyle = '#aab0c0';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(barX, barY);
+  ctx.lineTo(barX + barW, barY);
+  // ticks
+  [barX, barX + barW / 2, barX + barW].forEach(x => {
+    ctx.moveTo(x, barY - 3);
+    ctx.lineTo(x, barY + 3);
+  });
+  ctx.stroke();
+  ctx.fillStyle = '#aab0c0';
+  ctx.font = '9px Segoe UI';
+  ctx.textAlign = 'center';
+  ctx.fillText('0', barX, barY + 11);
+  ctx.fillText('2m', barX + barW, barY + 11);
+
+  // Compass rose (top-right)
+  drawCompass(ctx, W - 22, 22, 14);
+}
+
+function drawCompass(ctx, x, y, r) {
+  ctx.save();
+  ctx.translate(x, y);
+  // Circle
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(14,28,50,0.7)';
+  ctx.fill();
+  ctx.strokeStyle = '#3a6080';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  // N arrow
+  ctx.fillStyle = '#e03030';
+  ctx.beginPath();
+  ctx.moveTo(0, -r + 2);
+  ctx.lineTo(3, 0);
+  ctx.lineTo(-3, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#8090a0';
+  ctx.beginPath();
+  ctx.moveTo(0, r - 2);
+  ctx.lineTo(3, 0);
+  ctx.lineTo(-3, 0);
+  ctx.closePath();
+  ctx.fill();
+  // N label
+  ctx.fillStyle = '#e0e8f0';
+  ctx.font = 'bold 8px Segoe UI';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('N', 0, -r - 6);
+  ctx.restore();
+}
+
+// ─── Draw Left Canvas (Raw Tunnel Face) ──────────────────────────────────────
+function drawRawCanvas() {
+  const canvas = document.getElementById('canvasRaw');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const cx = W / 2, cy = H - 30;
+  const w = 320, rArch = w / 2, h = 80;
+
+  drawTunnelFrame(ctx, cx, cy, w, rArch, h, W, H);
+}
+
+// ─── Draw Center Canvas (Joint Lines Overlay) ─────────────────────────────────
+function drawJointsCanvas() {
+  const canvas = document.getElementById('canvasJoints');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const cx = W / 2, cy = H - 30;
+  const w = 320, rArch = w / 2, h = 80;
+
+  // Draw base tunnel face
+  drawTunnelFrame(ctx, cx, cy, w, rArch, h, W, H);
+
+  // Clip to tunnel face for joint lines
+  ctx.save();
+  buildTunnelPath(ctx, cx, cy, w, rArch, h);
+  ctx.clip();
+
+  ctx.lineCap = 'round';
+
+  // Set 1 – Yellow, ~12 lines, roughly ~135° (NW-SE)
+  drawJointSet(ctx, cx, cy - h - rArch * 0.3, w * 0.92, h + rArch * 0.85,
+    '#f5d400', 12, 135, 18, 1.8, 0.82);
+
+  // Set 2 – Orange, ~15 lines, roughly ~55° (NE-SW)
+  drawJointSet(ctx, cx, cy - h - rArch * 0.3, w * 0.92, h + rArch * 0.85,
+    '#ff8c00', 15, 55, 14, 1.6, 0.80);
+
+  // Set 3 – Red, ~4 lines, roughly ~80° (nearly vertical)
+  drawJointSet(ctx, cx, cy - h - rArch * 0.3, w * 0.92, h + rArch * 0.85,
+    '#e02020', 4, 80, 10, 2.0, 0.88);
+
+  ctx.restore();
+
+  // Legend
+  drawJointLegend(ctx, W - 110, 12);
+}
+
+/**
+ * Draw a set of geological joint lines across the tunnel face region.
+ * cx0, cy0 = centre of region
+ * rw, rh   = half-extents of the region
+ * color    = line colour
+ * count    = number of lines
+ * angleDeg = approximate dip direction angle (degrees from horizontal)
+ * spread   = angular spread ± degrees
+ * lw       = line width
+ * alpha    = opacity
+ */
+function drawJointSet(ctx, cx0, cy0, rw, rh, color, count, angleDeg, spread, lw, alpha) {
+  const seed = { v: angleDeg * 1000 + count };
+  function rand() {
+    seed.v = (seed.v * 1664525 + 1013904223) & 0xffffffff;
+    return (seed.v >>> 0) / 4294967296;
+  }
+
+  ctx.lineWidth = lw;
+
+  for (let i = 0; i < count; i++) {
+    const angleRad = ((angleDeg + (rand() - 0.5) * spread * 2) * Math.PI) / 180;
+    // Pick a random origin point inside the bounding box
+    const ox = cx0 - rw * 0.5 + rand() * rw;
+    const oy = cy0 - rh * 0.5 + rand() * rh;
+    // Extend line well beyond the region (clipping handles it)
+    const len = rw + rh;
+    const dx = Math.cos(angleRad) * len;
+    const dy = Math.sin(angleRad) * len;
+
+    const hexAlpha = Math.round(alpha * 255).toString(16).padStart(2, '0');
+    ctx.strokeStyle = color + hexAlpha;
+    ctx.beginPath();
+    ctx.moveTo(ox - dx, oy - dy);
+    ctx.lineTo(ox + dx, oy + dy);
+    ctx.stroke();
+  }
+}
+
+function drawJointLegend(ctx, x, y) {
+  const items = [
+    { color: '#f5d400', label: 'Set 1' },
+    { color: '#ff8c00', label: 'Set 2' },
+    { color: '#e02020', label: 'Set 3' },
+  ];
+  ctx.save();
+  ctx.fillStyle = 'rgba(10,22,40,0.78)';
+  ctx.strokeStyle = '#1e4a70';
+  ctx.lineWidth = 1;
+  ctx.roundRect ? ctx.roundRect(x - 4, y - 2, 98, items.length * 17 + 6, 3)
+                : ctx.rect(x - 4, y - 2, 98, items.length * 17 + 6);
+  ctx.fill();
+  ctx.stroke();
+
+  items.forEach((item, i) => {
+    const ly = y + 8 + i * 17;
+    ctx.strokeStyle = item.color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, ly);
+    ctx.lineTo(x + 22, ly);
+    ctx.stroke();
+    ctx.fillStyle = '#d0e8f8';
+    ctx.font = '10px Segoe UI';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(item.label, x + 28, ly);
+  });
+  ctx.restore();
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+drawRawCanvas();
+drawJointsCanvas();
+</script>
+</body>
+</html>
